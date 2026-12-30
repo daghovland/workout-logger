@@ -11,13 +11,17 @@ Units matter: "kg" means the total load (barbell or machine stack); "kg/arm" mea
 
 Return an entry for EVERY listed exercise id, exactly as written.
 
+Each weighted exercise lists its load step: the weight must be a multiple of that step (e.g. step 2.5 → 40 or 42.5, never 41).
+
+The app pre-fills the first set with your "weight" and "reps", and shows the note next to it, so they must agree: if the note names today's target it must be exactly weight×reps from the same entry. Numbers from earlier sessions are fine only when clearly marked as past ("last time 40×5").
+
 Session brief: 2–3 sentences, plain text, no markdown, max 80 words. Include today's priority lifts, one technical focus, and any recovery consideration from recent logs.
 
 Respond ONLY with valid JSON and nothing else — no markdown fences, no explanation:
 {
   "brief": "...",
   "exercises": {
-    "<exercise_id>": { "weight": number_or_null, "reps": number, "note": "one concrete motivational sentence referencing actual numbers" },
+    "<exercise_id>": { "weight": number_or_null, "reps": number, "note": "one short concrete sentence; any target it names equals weight×reps above" },
     ...
   }
 }`
@@ -43,7 +47,7 @@ Deno.serve(async (req: Request) => {
     const body = await req.json()
     const { type, exercises, rich_logs, body_comp } = body as {
       type: string;
-      exercises: { id: string; name: string; unit: string }[];
+      exercises: { id: string; name: string; unit: string; step?: number | null }[];
       rich_logs?: { date: string; notes?: string; activity?: unknown }[];
       body_comp?: BodyComp | null;
     }
@@ -165,8 +169,9 @@ Deno.serve(async (req: Request) => {
 
     const exerciseLines = exercises
       .map(ex => {
+        const stepLabel = ex.step ? `, step ${ex.step}` : ''
         const unitLabel = ex.unit === 'sec' ? ' [timed, reps=seconds]' : ex.unit === 'BW' ? ' [bodyweight]'
-          : ex.unit === 'kg/arm' ? ' [kg/arm = per dumbbell]' : ` [${ex.unit}]`
+          : ex.unit === 'kg/arm' ? ` [kg/arm = per dumbbell${stepLabel}]` : ` [${ex.unit}${stepLabel}]`
         const hist = exerciseHistory[ex.id]
         return hist?.length
           ? `${ex.id} (${ex.name}${unitLabel}): ${hist.join(' | ')}`
@@ -228,6 +233,14 @@ Generate the session brief and per-exercise suggestions for all listed exercises
         result = match ? JSON.parse(match[0]) : { brief: '', exercises: {} }
       } catch {
         result = { brief: '', exercises: {} }
+      }
+    }
+
+    // Snap suggested loads to each exercise's step so the pre-filled first set is loadable
+    for (const ex of exercises) {
+      const sug = result.exercises?.[ex.id] as { weight?: number | null } | undefined
+      if (sug && typeof sug.weight === 'number' && ex.step) {
+        sug.weight = Math.round(Math.round(sug.weight / ex.step) * ex.step * 100) / 100
       }
     }
 

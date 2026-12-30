@@ -270,6 +270,7 @@ class SupabaseRepository(private val client: SupabaseClient) {
         exerciseIds: List<String>,
         exerciseNames: List<String>,
         exerciseUnits: List<String>,
+        exerciseSteps: List<Double?>,
         richLogs: List<Map<String, String>>,
         bodyComp: Map<String, Any?>? = null,
     ): CoachResponse? {
@@ -282,6 +283,7 @@ class SupabaseRepository(private val client: SupabaseClient) {
                             put("id",   exerciseIds[i])
                             put("name", exerciseNames[i])
                             put("unit", exerciseUnits[i])
+                            put("step", exerciseSteps[i])
                         })
                     }
                 }

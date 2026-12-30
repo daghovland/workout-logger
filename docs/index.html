@@ -1922,7 +1922,7 @@ async function requestPostSessionReview(ctx) {
   if (!S.chatPanelOpen) toggleChatPanel();
   await new Promise(r => setTimeout(r, 50));
   await sendChatMessage(
-    'Just finished this session — give me a short review: what went well, any knee/rehab flags, and what to aim for next time.',
+    'Just finished this session. In one or two sentences: what should I aim for next session?',
     ctx,
   );
 }
@@ -3081,7 +3081,7 @@ function buildExMeta(ex, lastVal) {
 function coachCacheKey(type) {
   const d = new Date();
   const date = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  return `coach-cache-v2-${type}-${date}`; // bump v2→v3 to discard cached suggestions after coach changes
+  return `coach-cache-v3-${type}-${date}`; // bump v3→v4 to discard cached suggestions after coach changes
 }
 
 function getCachedCoach(type) {
@@ -3115,7 +3115,7 @@ async function fetchCoach(type) {
       headers: { 'Authorization': `Bearer ${token}`, 'apikey': SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         type,
-        exercises: allExercises(type).map(ex => ({ id: ex.id, name: ex.name, unit: ex.unit ?? 'BW' })),
+        exercises: allExercises(type).map(ex => ({ id: ex.id, name: ex.name, unit: ex.unit ?? 'BW', step: ex.step ?? null })),
         rich_logs: (() => {
           const cutoff = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
           return (S.sessions ?? [])

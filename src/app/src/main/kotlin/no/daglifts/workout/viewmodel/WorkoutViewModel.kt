@@ -392,7 +392,7 @@ class WorkoutViewModel(
         }
         session.notes?.takeIf { it.isNotBlank() }?.let { lines += "\nSession notes: $it" }
         sendChatMessage(
-            "Just finished this session — give me a short review: what went well, any knee/rehab flags, and what to aim for next time.",
+            "Just finished this session. In one or two sentences: what should I aim for next session?",
             contextType = "session",
             sessionData = lines.joinToString("\n"),
         )
@@ -515,6 +515,7 @@ class WorkoutViewModel(
             exerciseIds    = exs.map { it.id },
             exerciseNames  = exs.map { it.name },
             exerciseUnits  = exs.map { it.unit ?: "BW" },
+            exerciseSteps  = exs.map { it.step },
             richLogs       = buildRichLogsPayload(),
             bodyComp       = runCatching { bodyRepo.coachPayload() }.getOrNull(),
         )
